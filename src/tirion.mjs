@@ -30,7 +30,25 @@ export function tirionAvailable({ spawnImpl = spawnSync, bin = process.env.TIRIO
   return run.status === 0;
 }
 
-export function runTirionFix(issue, { cwd, spawnImpl = spawnSync, bin = process.env.TIRION_BIN || "tirion", timeoutMs = 600_000 } = {}) {
+/** Snapshot of uncommitted changes, used to prove Tirion actually edited code. */
+export function worktreeSnapshot(cwd, spawnImpl = spawnSync) {
+  const run = spawnImpl("git", ["status", "--porcelain"], { cwd, encoding: "utf8", timeout: 30_000 });
+  return run.status === 0 ? `${run.stdout || ""}` : null;
+}
+
+export function runTirionFix(
+  issue,
+  {
+    cwd,
+    spawnImpl = spawnSync,
+    bin = process.env.TIRION_BIN || "tirion",
+    // Local models are slow: a first headless prompt can take ~8 minutes on a
+    // small CPU before any tool runs, so the default budget is generous.
+    timeoutMs = Number(process.env.TIRION_TIMEOUT_MS || 1_800_000),
+    snapshotImpl = worktreeSnapshot
+  } = {}
+) {
+  const before = snapshotImpl(cwd, spawnImpl);
   const run = spawnImpl(bin, ["--prompt", tirionPrompt(issue)], {
     cwd,
     encoding: "utf8",
@@ -40,6 +58,12 @@ export function runTirionFix(issue, { cwd, spawnImpl = spawnSync, bin = process.
   if (run.status !== 0) {
     const tail = `${run.stderr || run.stdout || ""}`.trim().split("\n").slice(-3).join(" ");
     return { ok: false, queued: true, detail: `tirion exited ${run.status}: ${tail}` };
+  }
+  // Exit 0 is not proof of a fix: a weak local model can answer without
+  // touching any file. Only a changed worktree counts as fixed.
+  const after = snapshotImpl(cwd, spawnImpl);
+  if (before !== null && after === before) {
+    return { ok: false, queued: true, detail: "tirion exited 0 but changed no files; brief stays queued" };
   }
   return { ok: true, queued: false, detail: `${run.stdout || ""}`.trim().split("\n").slice(-3).join(" ") };
 }

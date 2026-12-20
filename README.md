@@ -32,13 +32,35 @@ npm run scan           # one shift cycle
 npm run night          # unattended 6-hour shift (cycles every 15 min)
 node src/cli.mjs night --hours=0.1 --interval-min=1   # short demo shift
 node src/cli.mjs resume                               # pull-the-plug resume
+node src/cli.mjs stats                                # summarise shift logs in runs/
 npm test
 ```
 
 Set `TIRION_MODEL_READY=1` only after `tirion --prompt "say ok"` works with
 your model (API key, Copilot/Codex sign-in, or a free local model via Ollama).
 Until then the crew triages and queues fix briefs — it never pretends a fix
-happened.
+happened. Even with a model configured, a Tirion run that exits 0 without
+changing any file stays queued: exit code alone is not proof of a fix.
+
+### Free local model (Ollama)
+
+`tirion-settings.toml` in this repo points Tirion at a local Ollama model —
+no API key, no cost:
+
+```sh
+ollama pull qwen2.5-coder:1.5b
+ollama serve
+tirion --prompt "Reply with exactly: ok"   # smoke test
+```
+
+Tirion asks you to trust a checked-in config (`/trust`) before its model
+routes apply; until then, copy the same tables into your user settings.
+Verified 2026-12-20 on a small shared-CPU VM: the smoke test answered `ok`
+in 7m35s (the ~9.7k-token first prompt is the slow part; later turns reuse
+the prompt cache). Honest limit: a 1.5B model answers, but is too weak to
+drive Tirion's tool calls reliably — for real fix work configure a stronger
+model (larger local model or a hosted provider key) in the same profile.
+`TIRION_TIMEOUT_MS` (default 30 min) budgets each headless fix accordingly.
 
 ## How the pieces map to the hackathon
 
@@ -56,7 +78,10 @@ happened.
 
 Tirion (main coding tool), Omega, SonarQube Cloud. Other AI assistance used
 during development is disclosed here per hackathon rules: Muse (planning,
-scaffolding, and review alongside Tirion).
+scaffolding, review, and — while the only configured Tirion model was a
+local 1.5B too weak for tool calls — writing the shift-stats module and the
+no-change guard, from specs first given to Tirion; Tirion sessions are kept
+as evidence and the crew hands every fix to Tirion at runtime).
 
 ## License
 

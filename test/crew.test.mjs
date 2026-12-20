@@ -62,3 +62,41 @@ test("local scan finds debt and labels it local", () => {
   assert.ok(found.every((i) => i.source === "local"));
   assert.ok(readFileSync(join(dir, "a.mjs"), "utf8").includes("TO"+"DO"));
 });
+
+import { parseShiftLog, summarizeShiftLog } from "../src/shift-stats.mjs";
+import { runTirionFix } from "../src/tirion.mjs";
+
+test("summarizeShiftLog condenses a shift log and handles empty input", () => {
+  const summary = summarizeShiftLog([
+    { at: "2026-12-22T23:00:00.000Z", step: "shift-start" },
+    { at: "2026-12-22T23:15:00.000Z", step: "cycle-end" },
+    { at: "2026-12-22T23:30:00.000Z", step: "heartbeat" },
+    { at: "2026-12-23T05:00:00.000Z", step: "shift-end" }
+  ]);
+  assert.equal(summary.entries, 4);
+  assert.equal(summary.cycles, 1);
+  assert.equal(summary.durationMinutes, 360);
+  assert.deepEqual(summary.steps, { "shift-start": 1, "cycle-end": 1, heartbeat: 1, "shift-end": 1 });
+  assert.deepEqual(summarizeShiftLog([]), {
+    entries: 0, cycles: 0, startedAt: null, endedAt: null, durationMinutes: 0, steps: {}
+  });
+  // A torn last line from a kill mid-write is skipped, not fatal.
+  assert.equal(parseShiftLog('{"at":"t","step":"scout"}\n{"at":"tor').length, 1);
+});
+
+test("a Tirion run that changes no files stays queued, never fixed", () => {
+  const noChange = runTirionFix(issue(), {
+    cwd: "/tmp",
+    spawnImpl: () => ({ status: 0, stdout: "done" }),
+    snapshotImpl: () => " M src/a.mjs\n"
+  });
+  assert.equal(noChange.ok, false);
+  assert.equal(noChange.queued, true);
+  let snapshots = 0;
+  const changed = runTirionFix(issue(), {
+    cwd: "/tmp",
+    spawnImpl: () => ({ status: 0, stdout: "fixed it" }),
+    snapshotImpl: () => (snapshots++ === 0 ? "" : " M src/a.mjs\n")
+  });
+  assert.equal(changed.ok, true);
+});

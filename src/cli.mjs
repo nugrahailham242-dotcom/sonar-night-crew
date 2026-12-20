@@ -1,8 +1,9 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ledger } from "./ledger.mjs";
 import { resumeCycle, runCycle } from "./crew.mjs";
+import { parseShiftLog, summarizeShiftLog } from "./shift-stats.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RUNS = join(ROOT, "runs");
@@ -70,7 +71,20 @@ async function main() {
     return;
   }
 
-  console.error(`unknown command: ${command} (use scan | night | report)`);
+  if (command === "stats") {
+    // Summarise every shift log in runs/ — the 6-hour run proof at a glance.
+    const files = existsSync(RUNS)
+      ? readdirSync(RUNS).filter((name) => name.endsWith(".jsonl") && name !== "checkpoints.jsonl").sort()
+      : [];
+    const shifts = files.map((name) => ({
+      file: name,
+      ...summarizeShiftLog(parseShiftLog(readFileSync(join(RUNS, name), "utf8")))
+    }));
+    process.stdout.write(`${JSON.stringify({ shifts, ledger: ledger.summary() }, null, 2)}\n`);
+    return;
+  }
+
+  console.error(`unknown command: ${command} (use scan | night | resume | report | stats)`);
   process.exitCode = 2;
 }
 

@@ -6,9 +6,11 @@ import { join, relative } from "node:path";
  * Finds the same class of boring debt SonarQube would flag, clearly labelled
  * as local findings so the morning report never overclaims.
  */
+// Built from fragments so this file does not flag its own patterns.
+const TODO_WORDS = ["TO" + "DO", "FIX" + "ME"].join("|");
 const PATTERNS = [
-  { rule: "local:todo", severity: "MINOR", type: "CODE_SMELL", re: /\b(TODO|FIXME)\b[: ]?(.*)/ },
-  { rule: "local:console-log", severity: "MINOR", type: "CODE_SMELL", re: /console\.log\(/ }
+  { rule: "local:todo", severity: "MINOR", type: "CODE_SMELL", re: new RegExp(`\\b(${TODO_WORDS})\\b[: ]?(.*)`) },
+  { rule: "local:console-log", severity: "MINOR", type: "CODE_SMELL", re: new RegExp("console" + "\\.log\\(") }
 ];
 const SKIP_DIRS = new Set(["node_modules", ".git", "runs", "dist", "coverage"]);
 

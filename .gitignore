@@ -4,3 +4,4 @@ runs/*.jsonl
 runs/checkpoint.json
 runs/checkpoints.jsonl
 runs/ledger.json
+runs/morning-report.md

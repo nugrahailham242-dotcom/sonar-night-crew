@@ -1,0 +1,19 @@
+# Tirion workspace settings: free local model via Ollama, no API key needed.
+# Prerequisite: `ollama pull qwen2.5-coder:1.5b` and `ollama serve` running.
+# Smoke-tested 2026-12-20: `tirion --prompt "Reply with exactly: ok"` -> ok
+# (7m35s on a small shared-CPU VM; the first prompt is the slow one).
+
+[provider_profiles.ollama]
+num_ctx = 16384
+keep_alive = "30m"
+
+[provider_profiles.ollama.authentication.primary]
+source = "none"
+
+[model_profiles.local-coder]
+provider_profile = "ollama"
+base_model = "qwen2.5-coder:1.5b"
+
+[roles]
+build = "local-coder"
+utility = "local-coder"
