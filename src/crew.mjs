@@ -44,6 +44,21 @@ export function checkpointSaver(dir) {
   };
 }
 
+/**
+ * Resolve npm to an absolute path in a fixed system directory, never via
+ * the inherited PATH (javascript:S4036): a writable directory early in PATH
+ * must not be able to shadow the test runner the verifier trusts.
+ */
+export function resolveNpm(env = process.env) {
+  if (env.NPM_BIN && existsSync(env.NPM_BIN)) return env.NPM_BIN;
+  const fixedDirs = ["/usr/local/bin", "/opt/homebrew/bin", "/usr/bin", "/bin", "/opt/hatch-image/bin"];
+  for (const dir of fixedDirs) {
+    const candidate = join(dir, "npm");
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 export function createCrew({ targetDir, ledger, runsDir, env = process.env, log = () => {} }) {
   const state = { gate: null, results: [], deferred: 0, alreadyDone: 0, startedAt: new Date().toISOString() };
 
@@ -110,7 +125,10 @@ export function createCrew({ targetDir, ledger, runsDir, env = process.env, log 
     description: "Run the target test suite; a red suite marks the shift failed instead of merging past it.",
     inputSchema: {},
     execute: () => {
-      const run = spawnSync("npm", ["test", "--silent"], { cwd: targetDir, encoding: "utf8", timeout: 300_000 });
+      const npmBin = resolveNpm(env);
+      const run = npmBin
+        ? spawnSync(npmBin, ["test", "--silent"], { cwd: targetDir, encoding: "utf8", timeout: 300_000 })
+        : { status: null };
       const ok = run.status === 0;
       log("verifier", { testsOk: ok });
       if (!ok) {
