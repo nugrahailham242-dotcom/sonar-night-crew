@@ -1,0 +1,10 @@
+{"at":"2026-12-23T08:00:06.896Z","runId":"run-2026-12-23T08-00-06-895Z","step":"shift-start","hours":3.26,"intervalMin":15,"targetDir":"/home/hatch/workspace/goals/night-shift-hackathon-wemakedevs/repo"}
+{"at":"2026-12-23T08:00:06.897Z","runId":"run-2026-12-23T08-00-06-895Z","step":"cycle-start","cycle":1}
+(node:7648) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"at":"2026-12-23T08:00:07.908Z","runId":"run-2026-12-23T08-00-06-895Z","step":"scout","source":"sonarqube","issues":0,"gate":"OK"}
+{"at":"2026-12-23T08:00:07.912Z","runId":"run-2026-12-23T08-00-06-895Z","step":"triage","planned":0,"deferred":0,"alreadyDone":0}
+{"at":"2026-12-23T08:00:10.286Z","runId":"run-2026-12-23T08-00-06-895Z","step":"verifier","testsOk":true}
+{"at":"2026-12-23T08:00:10.290Z","runId":"run-2026-12-23T08-00-06-895Z","step":"reporter","file":"/home/hatch/workspace/goals/night-shift-hackathon-wemakedevs/repo/runs/morning-report.md"}
+{"at":"2026-12-23T08:00:10.296Z","runId":"run-2026-12-23T08-00-06-895Z","step":"cycle-end","cycle":1,"status":"succeeded"}
+{"at":"2026-12-23T08:00:10.296Z","runId":"run-2026-12-23T08-00-06-895Z","step":"heartbeat","cycle":1,"nextCycleInMin":15}
